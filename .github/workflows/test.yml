@@ -51,8 +51,8 @@ jobs:
           name: junit-test-report
           path: lib/build/reports/tests/test/
 
-  publish-report:
-    name: Publish Test Report
+  prepare-pages:
+    name: Prepare Pages Artifact
     runs-on: ubuntu-latest
     needs: test
 
@@ -61,12 +61,8 @@ jobs:
       needs.test.outputs.report_exists == 'true'
 
     permissions:
-      pages: write
-      id-token: write
-
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: read
+      pages: read
 
     steps:
       - name: Setup Pages
@@ -83,6 +79,20 @@ jobs:
         with:
           path: public
 
+  deploy-pages:
+    name: Deploy GitHub Pages
+    runs-on: ubuntu-latest
+    needs: prepare-pages
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
