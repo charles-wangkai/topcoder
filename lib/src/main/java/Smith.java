@@ -1,24 +1,34 @@
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.IntStream;
 
 public class Smith {
   public int count(int num) {
     int[] minPrimeFactors = buildMinPrimeFactors(num);
 
-    return (int)
-        IntStream.range(2, num)
-            .filter(x ->
-                minPrimeFactors[x] != x
-                    && buildPrimeFactors(minPrimeFactors, x).stream()
-                            .mapToInt(this::computeDigitNum)
-                            .sum()
-                        == computeDigitNum(x))
-            .count();
+    int result = 0;
+    for (int i = 2; i < num; ++i) {
+      int digitTotal = 0;
+      List<Integer> primeFactors = buildPrimeFactors(minPrimeFactors, i);
+      for (int primeFactor : primeFactors) {
+        digitTotal += computeDigitSum(primeFactor);
+      }
+
+      if (primeFactors.size() != 1 && digitTotal == computeDigitSum(i)) {
+        ++result;
+      }
+    }
+
+    return result;
   }
 
-  int computeDigitNum(int x) {
-    return String.valueOf(x).chars().map(c -> c - '0').sum();
+  int computeDigitSum(int x) {
+    int result = 0;
+    while (x != 0) {
+      result += x % 10;
+      x /= 10;
+    }
+
+    return result;
   }
 
   int[] buildMinPrimeFactors(int limit) {
