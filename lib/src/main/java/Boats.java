@@ -1,7 +1,5 @@
 import java.util.ArrayDeque;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -13,43 +11,45 @@ public class Boats {
 
     Set<Integer> carries = buildCarries(enemies, weights, maxWeight);
 
-    State initial = new State(0, false);
+    int initialCode = encode(new State(0, false));
 
-    Map<State, Integer> stateToDistance = new HashMap<>();
-    stateToDistance.put(initial, 0);
+    Integer[] distances = new Integer[(1 << n) * 2];
+    distances[initialCode] = 0;
 
-    Queue<State> queue = new ArrayDeque<>();
-    queue.offer(initial);
+    Queue<Integer> queue = new ArrayDeque<>();
+    queue.offer(initialCode);
 
     while (!queue.isEmpty()) {
-      State head = queue.poll();
-      if (head.mask == (1 << n) - 1) {
-        return stateToDistance.get(head);
+      int code = queue.poll();
+      State state = decode(code);
+
+      if (state.mask == (1 << n) - 1) {
+        return distances[code];
       }
 
-      if (head.boatOnOtherSide) {
-        int sup = head.mask;
+      if (state.boatOnOtherSide) {
+        int sup = state.mask;
         int sub = sup;
         do {
           if (carries.contains(sub)) {
-            State nextState = new State(head.mask - sub, false);
-            if (!stateToDistance.containsKey(nextState)) {
-              stateToDistance.put(nextState, stateToDistance.get(head) + 1);
-              queue.offer(nextState);
+            int nextCode = encode(new State(state.mask - sub, false));
+            if (distances[nextCode] == null) {
+              distances[nextCode] = distances[code] + 1;
+              queue.offer(nextCode);
             }
           }
 
           sub = (sub - 1) & sup;
         } while (sub != sup);
       } else {
-        int sup = (1 << n) - 1 - head.mask;
+        int sup = (1 << n) - 1 - state.mask;
         int sub = sup;
         do {
           if (carries.contains(sub)) {
-            State nextState = new State(head.mask + sub, true);
-            if (!stateToDistance.containsKey(nextState)) {
-              stateToDistance.put(nextState, stateToDistance.get(head) + 1);
-              queue.offer(nextState);
+            int nextCode = encode(new State(state.mask + sub, true));
+            if (distances[nextCode] == null) {
+              distances[nextCode] = distances[code] + 1;
+              queue.offer(nextCode);
             }
           }
 
@@ -59,6 +59,14 @@ public class Boats {
     }
 
     return -1;
+  }
+
+  int encode(State state) {
+    return state.mask * 2 + (state.boatOnOtherSide ? 1 : 0);
+  }
+
+  State decode(int code) {
+    return new State(code / 2, code % 2 == 1);
   }
 
   Set<Integer> buildCarries(String[] enemies, int[] weights, int maxWeight) {
